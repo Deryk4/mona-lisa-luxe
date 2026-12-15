@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="wine" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse"><stop stop-color="#754354"/><stop offset="1" stop-color="#321C28"/></linearGradient>
+    <linearGradient id="gold" x1="26" y1="24" x2="102" y2="104" gradientUnits="userSpaceOnUse"><stop stop-color="#F4E2B8"/><stop offset="1" stop-color="#B58A4F"/></linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="60" fill="url(#wine)"/>
+  <circle cx="64" cy="64" r="53" stroke="url(#gold)" stroke-width="1.7"/>
+  <circle cx="64" cy="64" r="47" stroke="#E9D4B1" stroke-opacity=".25"/>
+  <path d="M29 83V43h8l27 30 27-30h8v40h-10V58L64 82 39 58v25H29Z" fill="#FFF8EF"/>
+  <path d="M44 94h40" stroke="url(#gold)" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="64" cy="28" r="2" fill="#E8D0A6"/>
+</svg>

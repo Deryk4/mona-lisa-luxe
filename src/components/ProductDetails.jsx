@@ -1,0 +1,18 @@
+import { useState } from "react";
+import { shops } from "../data/Products";
+
+export default function ProductDetails({ product, currentUser, onClose, onViewShop, onBook, onNavigate }) {
+  const [mainImg, setMainImg] = useState(product?.image || "");
+  const [quantity, setQuantity] = useState(1);
+  const [pickupTime, setPickupTime] = useState("");
+  const [bookingError, setBookingError] = useState("");
+  const [minPickupTime] = useState(() => new Date(Date.now() + 3600000).toISOString().slice(0, 16));
+  if (!product) return null;
+  const sellerShops = JSON.parse(localStorage.getItem("ml_seller_shops") || "[]");
+  const shop = [...shops, ...sellerShops].find(item => item.id === product.shopId);
+  const images = product.gallery?.length ? product.gallery : [product.image];
+  const phoneDigits = shop?.phone?.replace(/\D/g, "") || "";
+  const whatsappNumber = phoneDigits.startsWith("0") ? `254${phoneDigits.slice(1)}` : phoneDigits;
+  const whatsapp = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hello, I am interested in ${product.name}.`)}` : null;
+  return <div className="modal-overlay" onMouseDown={onClose}><section className="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-title" onMouseDown={event => event.stopPropagation()}><button className="close-x" onClick={onClose} aria-label="Close details">Close</button><div className="detail-layout"><div><img src={mainImg || product.image} className="detail-img" alt={product.name} onError={event => { event.currentTarget.src = "/product-placeholder.svg"; }} /><div className="gallery-row">{images.map((image, index) => <button key={`${image}-${index}`} onClick={() => setMainImg(image)} className={mainImg === image ? "thumb active" : "thumb"}><img src={image} alt={`${product.name} view ${index + 1}`} /></button>)}</div></div><div className="detail-copy"><p className="eyebrow">{product.category}</p><h2 id="product-title">{product.name}</h2><p className="price detail-price">KSh {Number(product.price).toLocaleString("en-KE")}</p><p>{product.desc || "Contact the seller for more information about this product."}</p><div className="detail-facts"><span>Availability <b>{product.stock} in stock</b></span><span>Pickup location <b>{product.location || "Moi"}</b></span><span>Seller <b>{product.shop}</b></span></div>{shop && <button className="text-button" onClick={() => onViewShop(product.shopId)}>View seller shop</button>}<div className="booking-fields"><label>Units<input type="number" min="1" max={product.stock} value={quantity} onChange={event => setQuantity(Math.max(1, Math.min(Number(product.stock) || 1, Number(event.target.value) || 1)))} /></label><label>Preferred pickup date and time<input type="datetime-local" value={pickupTime} min={minPickupTime} onChange={event => setPickupTime(event.target.value)} /></label></div>{bookingError && <p className="error" role="alert">{bookingError}</p>}<div className="detail-actions"><button className="primary-btn" onClick={() => { if (!currentUser) { onClose(); onNavigate?.("login"); } else if (!pickupTime) setBookingError("Choose your preferred pickup date and time."); else if (quantity < 1 || quantity > product.stock) setBookingError("Choose a valid number of units."); else onBook(product, quantity, new Date(pickupTime).toISOString()); }}>Place order request</button>{whatsapp && <a className="secondary-link" href={whatsapp} target="_blank" rel="noreferrer">Contact seller on WhatsApp</a>}</div>{!currentUser && <p className="form-hint">Log in with a customer account to place an order.</p>}</div></div></section></div>;
+}
