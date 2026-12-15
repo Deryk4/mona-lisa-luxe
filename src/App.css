@@ -37,3 +37,26 @@ body.light,.app.light{--surface:#FFFEFC;--surface-2:#F5F0ED;--text:#30252A;--mut
 .dashboard-menu-toggle:hover{transform:translateY(-2px);box-shadow:0 12px 34px rgba(34,16,24,.32)}
 @media(max-width:800px){.dashboard-sidebar{background:rgba(39,27,33,.78);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(30px) saturate(165%);-webkit-backdrop-filter:blur(30px) saturate(165%);box-shadow:0 25px 80px rgba(25,10,18,.32)}.light .dashboard-sidebar{background:rgba(255,250,249,.82);border:1px solid rgba(255,255,255,.8);box-shadow:0 25px 80px rgba(73,43,54,.2)}.light .dashboard-sidebar-brand b,.light .sidebar-nav-item{color:#46343B}.light .dashboard-sidebar-brand small{color:#806F75}.light .sidebar-nav-item.active{color:#88485B;background:rgba(243,229,233,.92)}.light .sidebar-theme-switch,.light .sidebar-logout{color:#59474E}.light .sidebar-theme-switch:hover,.light .sidebar-logout:hover{background:rgba(243,229,233,.9)}}
 @media(prefers-reduced-motion:reduce){.sidebar-nav-item,.sidebar-submenu button,.dashboard-sidebar,.dashboard-menu-toggle{transition:none!important;animation:none!important}}
+
+
+.feature-toggle-btn {
+  padding: 10px 16px;
+  border: 1px solid #9b6b43;
+  border-radius: 8px;
+  background: transparent;
+  color: #9b6b43;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.feature-toggle-btn:hover {
+  background: #9b6b43;
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  .feature-toggle-btn {
+    width: 100%;
+  }
+}
