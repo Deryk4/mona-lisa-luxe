@@ -54,6 +54,10 @@ export default function Home({ currentUser, onNavigate }) {
     localStorage.getItem("ml_featured_overrides") || "{}"
   );
 
+  const users = JSON.parse(
+    localStorage.getItem("ml_users") || "[]"
+  );
+
   const allProducts = [
     ...products,
     ...JSON.parse(localStorage.getItem("ml_products") || "[]"),
@@ -75,10 +79,38 @@ export default function Home({ currentUser, onNavigate }) {
         : Boolean(item.featured)
     }));
 
-  const available = allProducts.filter(item =>
-    Number(item.stock) > 0 &&
-    (item.status || "APPROVED").toUpperCase() === "APPROVED"
-  );
+  const available = allProducts.filter(item => {
+    const productStatus = (item.status || "APPROVED").toUpperCase();
+
+    const hasSellerReference = Boolean(
+      item.sellerEmail || item.shopId
+    );
+
+    const seller = users.find(user =>
+      user.role === "seller" &&
+      (
+        (item.sellerEmail &&
+          user.email?.toLowerCase() === item.sellerEmail.toLowerCase()) ||
+        (item.shopId &&
+          String(user.shopId) === String(item.shopId))
+      )
+    );
+
+    const sellerIsEligible = !hasSellerReference ||
+      seller?.status === "APPROVED";
+
+    const isRemoved =
+      item.removedFromMarketplace === true ||
+      (item.marketplaceStatus || "").toUpperCase() === "REMOVED" ||
+      productStatus === "REMOVED";
+
+    return (
+      Number(item.stock) > 0 &&
+      productStatus === "APPROVED" &&
+      sellerIsEligible &&
+      !isRemoved
+    );
+  });
 
   const filtered = available.filter(item =>
     (category === "All" || item.category === category) &&
@@ -130,9 +162,9 @@ export default function Home({ currentUser, onNavigate }) {
       customerName: currentUser.name,
       date: new Date().toISOString(),
       status: "PENDING",
-      quantity,
+      quantity: Number(quantity),
       pickupTime,
-      total: product.price * quantity
+      total: product.price * Number(quantity)
     };
 
     bookings.push(order);
@@ -140,20 +172,6 @@ export default function Home({ currentUser, onNavigate }) {
     localStorage.setItem(
       "ml_bookings",
       JSON.stringify(bookings)
-    );
-
-    const overrides = JSON.parse(
-      localStorage.getItem("ml_stock_overrides") || "{}"
-    );
-
-    overrides[product.id] = Math.max(
-      0,
-      Number(product.stock) - quantity
-    );
-
-    localStorage.setItem(
-      "ml_stock_overrides",
-      JSON.stringify(overrides)
     );
 
     const sellerOrders = JSON.parse(
@@ -168,7 +186,7 @@ export default function Home({ currentUser, onNavigate }) {
           productId: product.id,
           shopId: product.shopId,
           price: product.price,
-          quantity
+          quantity: Number(quantity)
         }
       ]
     });
@@ -178,9 +196,7 @@ export default function Home({ currentUser, onNavigate }) {
       JSON.stringify(sellerOrders)
     );
 
-    const seller = JSON.parse(
-      localStorage.getItem("ml_users") || "[]"
-    ).find(
+    const seller = users.find(
       user =>
         user.shopId === product.shopId ||
         user.email === product.sellerEmail
@@ -202,9 +218,9 @@ export default function Home({ currentUser, onNavigate }) {
         productId: product.id,
         product: product.name,
         customerName: currentUser.name,
-        units: quantity,
+        units: Number(quantity),
         pickupTime,
-        total: product.price * quantity
+        total: product.price * Number(quantity)
       }
     });
 
@@ -249,7 +265,6 @@ export default function Home({ currentUser, onNavigate }) {
 
   return (
     <main className="marketplace">
-
       <section className="hero">
         <div className="hero-copy">
           <p className="eyebrow">THE UNIVERSITY MARKETPLACE</p>
@@ -431,7 +446,6 @@ export default function Home({ currentUser, onNavigate }) {
           onNavigate={onNavigate}
         />
       )}
-
     </main>
   );
 }

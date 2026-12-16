@@ -26,7 +26,9 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
   const sellers = users.filter(user => user.role === "seller");
   const customers = users.filter(user => user.role === "customer");
   const pendingSellers = sellers.filter(user => user.status === "PENDING");
-  const pendingProducts = products.filter(product => product.status === "PENDING");
+  const pendingProducts = products.filter(product =>
+    product.status === "PENDING" && !product.removedFromMarketplace
+  );
 
   if (!currentUser || currentUser.role !== "admin") {
     return (
@@ -37,8 +39,16 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
     );
   }
 
-  const toggleFeatured = (product) => {
-    if ((product.status || "APPROVED").toUpperCase() !== "APPROVED") {
+  const refreshDashboard = () => {
+    window.dispatchEvent(new Event("ml-data-changed"));
+    setRefreshKey(value => value + 1);
+  };
+
+  const toggleFeatured = product => {
+    if (
+      (product.status || "APPROVED").toUpperCase() !== "APPROVED" ||
+      product.removedFromMarketplace
+    ) {
       return;
     }
 
@@ -61,8 +71,7 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
       JSON.stringify(updatedOverrides)
     );
 
-    window.dispatchEvent(new Event("ml-data-changed"));
-    setRefreshKey(value => value + 1);
+    refreshDashboard();
   };
 
   const updateUserStatus = (email, status) => {
@@ -72,27 +81,47 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
 
     localStorage.setItem("ml_users", JSON.stringify(updated));
 
-    addNotification({
-      userEmail: email,
-      role: "seller",
-      title: status === "APPROVED" ? "Your seller account is approved" : "Seller account update",
-      message: status === "APPROVED"
-        ? "Your shop has been approved. You can now publish products for marketplace review."
-        : "Your shop status has changed. Please contact the administrator for more information.",
-      type: status === "APPROVED" ? "success" : "warning"
-    });
+    const messages = {
+      APPROVED: {
+        title: "Your seller account is approved",
+        message: "Your shop has been approved. You can now publish products for marketplace review.",
+        type: "success"
+      },
+      REJECTED: {
+        title: "Seller application rejected",
+        message: "Your seller application was rejected. Please contact the administrator for more information.",
+        type: "warning"
+      },
+      SUSPENDED: {
+        title: "Seller account suspended",
+        message: "Your seller account has been suspended by the administrator. Your products are temporarily hidden from the marketplace. Please contact the administrator for more information.",
+        type: "warning"
+      }
+    };
 
-    setRefreshKey(value => value + 1);
+    const notification = messages[status];
+
+    if (notification) {
+      addNotification({
+        userEmail: email,
+        role: "seller",
+        title: notification.title,
+        message: notification.message,
+        type: notification.type
+      });
+    }
+
+    refreshDashboard();
   };
 
   const updateProductStatus = (id, status) => {
-    const product = products.find(item => item.id === id);
+    const product = products.find(item => String(item.id) === String(id));
 
     localStorage.setItem(
       "ml_products",
       JSON.stringify(
         products.map(item =>
-          item.id === id
+          String(item.id) === String(id)
             ? { ...item, status, reviewedAt: new Date().toISOString() }
             : item
         )
@@ -108,7 +137,105 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
       meta: { productId: id }
     });
 
-    setRefreshKey(value => value + 1);
+    refreshDashboard();
+  };
+
+  const removeProduct = product => {
+    const reason = window.prompt(
+      `Enter the reason for removing "${product.name}" from the marketplace:`
+    );
+
+    if (reason === null) return;
+
+    if (!reason.trim()) {
+      window.alert("A removal reason is required.");
+      return;
+    }
+
+    const removalReason = reason.trim();
+    const removedAt = new Date().toISOString();
+
+    const updatedProducts = products.map(item =>
+      String(item.id) === String(product.id)
+        ? {
+            ...item,
+            removedFromMarketplace: true,
+            marketplaceStatus: "REMOVED",
+            removalReason,
+            removedAt
+          }
+        : item
+    );
+
+    localStorage.setItem("ml_products", JSON.stringify(updatedProducts));
+
+    const updatedFeatured = {
+      ...featuredOverrides,
+      [String(product.id)]: false
+    };
+
+    localStorage.setItem(
+      "ml_featured_overrides",
+      JSON.stringify(updatedFeatured)
+    );
+
+    const sellerEmail =
+      product.sellerEmail ||
+      users.find(user => user.shopId === product.shopId)?.email;
+
+    if (sellerEmail) {
+      addNotification({
+        userEmail: sellerEmail,
+        role: "seller",
+        title: "Product removed from marketplace",
+        message: `${product.name} has been removed from the marketplace by the administrator. Reason: ${removalReason}`,
+        type: "warning",
+        meta: {
+          productId: product.id,
+          removalReason
+        }
+      });
+    }
+
+    refreshDashboard();
+  };
+
+  const restoreProduct = product => {
+    const confirmed = window.confirm(
+      `Restore "${product.name}" to the marketplace?`
+    );
+
+    if (!confirmed) return;
+
+    const updatedProducts = products.map(item =>
+      String(item.id) === String(product.id)
+        ? {
+            ...item,
+            removedFromMarketplace: false,
+            marketplaceStatus: "ACTIVE",
+            restoredAt: new Date().toISOString()
+          }
+        : item
+    );
+
+    localStorage.setItem("ml_products", JSON.stringify(updatedProducts));
+
+    const sellerEmail =
+      product.sellerEmail ||
+      users.find(user => user.shopId === product.shopId)?.email;
+
+    if (sellerEmail) {
+      addNotification({
+        userEmail: sellerEmail,
+        role: "seller",
+        title: "Product restored",
+        message: `${product.name} has been restored by the administrator. Its marketplace visibility will depend on its approval, seller account status and available stock.`,
+        type: "success",
+        meta: { productId: product.id }
+      });
+    }
+
+    refreshDashboard();
   };
 
   return (
@@ -183,8 +310,8 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
                     <p className="sub-text">
                       {seller.name} · {seller.email} · {seller.location}
                     </p>
-                    <span className={`status-pill ${seller.status?.toLowerCase()}`}>
-                      {seller.status}
+                    <span className={`status-pill ${(seller.status || "PENDING").toLowerCase()}`}>
+                      {seller.status || "PENDING"}
                     </span>
                   </div>
 
@@ -210,9 +337,18 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
                     {seller.status === "APPROVED" && (
                       <button
                         className="admin-btn-reject"
-                        onClick={() => updateUserStatus(seller.email, "PENDING")}
+                        onClick={() => updateUserStatus(seller.email, "SUSPENDED")}
                       >
                         Suspend
+                      </button>
+                    )}
+
+                    {seller.status === "SUSPENDED" && (
+                      <button
+                        className="admin-btn-approve"
+                        onClick={() => updateUserStatus(seller.email, "APPROVED")}
+                      >
+                        Reinstate
                       </button>
                     )}
 
@@ -259,6 +395,11 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
                 const isApproved =
                   (product.status || "APPROVED").toUpperCase() === "APPROVED";
 
+                const isRemoved = Boolean(
+                  product.removedFromMarketplace ||
+                  product.marketplaceStatus === "REMOVED"
+                );
+
                 return (
                   <div className="admin-row" key={product.id}>
                     <div className="admin-product-info">
@@ -278,7 +419,18 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
                           {product.status || "APPROVED"}
                         </span>
 
-                        {isFeatured && (
+                        {isRemoved && (
+                          <div>
+                            <span className="status-pill rejected">
+                              REMOVED FROM MARKETPLACE
+                            </span>
+                            <p className="sub-text">
+                              Reason: {product.removalReason || "Not provided"}
+                            </p>
+                          </div>
+                        )}
+
+                        {isFeatured && !isRemoved && (
                           <span className="featured-badge">
                             FEATURED
                           </span>
@@ -287,7 +439,7 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
                     </div>
 
                     <div className="admin-row-actions">
-                      {isApproved && (
+                      {!isRemoved && isApproved && (
                         <button
                           className="feature-toggle-btn"
                           onClick={() => toggleFeatured(product)}
@@ -296,7 +448,7 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
                         </button>
                       )}
 
-                      {product.status === "PENDING" && (
+                      {product.status === "PENDING" && !isRemoved && (
                         <>
                           <button
                             className="admin-btn-approve"
@@ -312,6 +464,24 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
                             Reject
                           </button>
                         </>
+                      )}
+
+                      {isApproved && !isRemoved && (
+                        <button
+                          className="admin-btn-reject"
+                          onClick={() => removeProduct(product)}
+                        >
+                          Remove product
+                        </button>
+                      )}
+
+                      {isRemoved && (
+                        <button
+                          className="admin-btn-approve"
+                          onClick={() => restoreProduct(product)}
+                        >
+                          Restore product
+                        </button>
                       )}
                     </div>
                   </div>

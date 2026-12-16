@@ -60,3 +60,346 @@ body.light,.app.light{--surface:#FFFEFC;--surface-2:#F5F0ED;--text:#30252A;--mut
     width: 100%;
   }
 }
+
+.seller-dashboard .seller-product-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  margin: 14px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.seller-dashboard .seller-product-row > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+}
+
+.seller-dashboard .seller-product-row > div:first-child img {
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.seller-dashboard .seller-product-row > div:first-child > div {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.seller-dashboard .seller-product-row > div:first-child b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.seller-dashboard .seller-product-row .sub-text {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.seller-product-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.seller-product-actions button {
+  min-height: 36px;
+  border-radius: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+
+.seller-product-actions .seller-btn-outline {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.seller-product-actions .seller-btn-outline:hover {
+  background: var(--accent-soft);
+}
+
+.seller-product-actions .seller-btn-red {
+  color: #a34d4a;
+  border-color: #e8caca;
+}
+
+.seller-product-actions .seller-btn-red:hover {
+  background: #f7e3e2;
+}
+
+.stock-adjustment-form {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  display: grid;
+  gap: 15px;
+}
+
+.stock-adjustment-form h3 {
+  margin: 0;
+  font: 500 21px 'Playfair Display', serif;
+}
+
+.stock-adjustment-form > .sub-text {
+  margin: -7px 0 2px;
+}
+
+.stock-adjustment-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.stock-adjustment-form .seller-input,
+.stock-adjustment-form .seller-select,
+.stock-adjustment-form .seller-textarea {
+  margin: 0;
+  min-height: 43px;
+  border-radius: 6px;
+  font: 400 12px 'DM Sans', sans-serif;
+}
+
+.stock-adjustment-form .seller-textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+.stock-adjustment-form .order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 3px;
+}
+
+.stock-adjustment-form .order-actions button {
+  min-height: 40px;
+  padding: 10px 17px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.inventory-history-list {
+  display: grid;
+  gap: 12px;
+}
+
+.inventory-history-list .seller-order-card {
+  margin: 0;
+  padding: 19px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.inventory-history-list .order-card-heading {
+  align-items: center;
+}
+
+.inventory-history-list .order-card-heading h3 {
+  margin: 0 0 9px;
+}
+
+.inventory-history-list .order-card-heading > strong {
+  color: var(--accent-strong);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.inventory-history-list .order-detail-grid {
+  margin-bottom: 0;
+}
+
+.product-removal-notice {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.seller-dashboard .section-heading {
+  margin-bottom: 20px;
+}
+
+.seller-dashboard .dashboard-content-card > .section-heading h2 {
+  font-size: 25px;
+}
+
+.seller-dashboard .product-form {
+  display: grid;
+  gap: 15px;
+  padding: 24px;
+  border-radius: 12px;
+}
+
+.seller-dashboard .product-form h3 {
+  margin: 0;
+  font: 500 22px 'Playfair Display', serif;
+}
+
+.seller-dashboard .product-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.seller-dashboard .product-form .seller-input,
+.seller-dashboard .product-form .seller-select,
+.seller-dashboard .product-form .seller-textarea {
+  margin: 0;
+  border-radius: 6px;
+}
+
+.seller-dashboard .product-form .form-hint {
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .seller-dashboard .seller-product-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+    padding: 16px;
+  }
+
+  .seller-dashboard .seller-product-row > div:first-child {
+    width: 100%;
+  }
+
+  .seller-product-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .seller-product-actions button {
+    flex: 1;
+  }
+
+  .stock-adjustment-form {
+    grid-column: 1;
+    padding: 17px;
+    gap: 13px;
+  }
+
+  .inventory-history-list .seller-order-card {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .seller-dashboard .seller-product-row {
+    padding: 13px;
+    gap: 13px;
+  }
+
+  .seller-dashboard .seller-product-row > div:first-child {
+    align-items: flex-start;
+    gap: 11px;
+  }
+
+  .seller-dashboard .seller-product-row > div:first-child img {
+    width: 62px;
+    height: 62px;
+    flex-basis: 62px;
+  }
+
+  .seller-dashboard .seller-product-row > div:first-child b {
+    font-size: 13px;
+  }
+
+  .seller-product-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .seller-product-actions button {
+    width: 100%;
+    padding: 10px 7px;
+    font-size: 10px;
+  }
+
+  .stock-adjustment-form {
+    padding: 14px;
+  }
+
+  .stock-adjustment-form h3 {
+    font-size: 19px;
+  }
+
+  .stock-adjustment-form .order-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .stock-adjustment-form .order-actions button {
+    width: 100%;
+  }
+
+  .inventory-history-list .order-card-heading {
+    align-items: flex-start;
+  }
+
+  .inventory-history-list .order-detail-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 13px;
+  }
+
+  .seller-dashboard .product-form {
+    padding: 16px;
+  }
+
+  .seller-dashboard .product-form .form-grid-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .seller-dashboard .stock-adjustment-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    gap: 12px;
+    padding: 16px;
+    overflow: hidden;
+  }
+
+  .seller-dashboard .stock-adjustment-form > * {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .seller-dashboard .stock-adjustment-form input,
+  .seller-dashboard .stock-adjustment-form select,
+  .seller-dashboard .stock-adjustment-form textarea {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .seller-dashboard .seller-product-row {
+    min-width: 0;
+    overflow: hidden;
+  }
+}
