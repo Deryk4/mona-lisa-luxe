@@ -2,6 +2,8 @@ package com.deryktech.mona_lisa_luxe_api.config;
 
 import java.io.IOException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -20,6 +22,9 @@ import jakarta.servlet.http.HttpServletResponse;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final Logger logger =
+        LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
@@ -75,11 +80,30 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     SecurityContextHolder.getContext()
                         .setAuthentication(authentication);
+
+                    logger.info(
+                        "JWT authenticated request: path={}, role={}",
+                        request.getRequestURI(),
+                        user.getRole()
+                    );
+                } else {
+                    logger.warn(
+                        "JWT authentication rejected: path={}, userFound={}, status={}",
+                        request.getRequestURI(),
+                        user != null,
+                        user == null ? "UNKNOWN" : user.getAccountStatus()
+                    );
                 }
             }
 
         } catch (RuntimeException exception) {
             SecurityContextHolder.clearContext();
+
+            logger.error(
+                "JWT processing failed for path={}: {}",
+                request.getRequestURI(),
+                exception.getMessage()
+            );
         }
 
         filterChain.doFilter(request, response);
