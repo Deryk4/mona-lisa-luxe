@@ -34,11 +34,14 @@ public class AuthenticationService {
             throw new BadCredentialsException("Invalid email or password.");
         }
 
+       if (user.getAccountStatus() == User.AccountStatus.PENDING) {
+            throw new DisabledException("Your seller application is awaiting administrator approval.");
+        }
+
         if (user.getAccountStatus() == User.AccountStatus.SUSPENDED
                 || user.getAccountStatus() == User.AccountStatus.REJECTED) {
             throw new DisabledException("This account is not permitted to log in.");
         }
-
         String token = jwtService.generateToken(user);
 
         return new LoginResponse(

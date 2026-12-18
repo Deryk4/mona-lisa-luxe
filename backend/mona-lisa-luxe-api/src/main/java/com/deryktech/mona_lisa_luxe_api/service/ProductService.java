@@ -12,20 +12,23 @@ import com.deryktech.mona_lisa_luxe_api.dto.ProductResponse;
 import com.deryktech.mona_lisa_luxe_api.entity.Product;
 import com.deryktech.mona_lisa_luxe_api.entity.User;
 import com.deryktech.mona_lisa_luxe_api.repository.ProductRepository;
+import com.deryktech.mona_lisa_luxe_api.repository.SellerProfileRepository;
 
 @Service
 public class ProductService {
 
     private final ProductRepository productRepository;
     private final UserService userService;
+    private final SellerProfileRepository sellerProfileRepository;
 
     public ProductService(
             ProductRepository productRepository,
-            UserService userService) {
+            UserService userService,
+            SellerProfileRepository sellerProfileRepository) {
         this.productRepository = productRepository;
         this.userService = userService;
+        this.sellerProfileRepository = sellerProfileRepository;
     }
-
     @Transactional
     public ProductResponse createProduct(
             String sellerEmail,
@@ -51,7 +54,13 @@ public class ProductService {
         product.setDescription(request.getDescription());
         product.setStock(request.getStock());
         product.setImageUrl(request.getImageUrl());
-        product.setShopName(request.getShopName());
+        String shopName = sellerProfileRepository.findByUser_Id(seller.getId())
+            .orElseThrow(() -> new java.util.NoSuchElementException(
+                "Seller profile not found."
+            ))
+            .getShopName();
+
+        product.setShopName(shopName);
         product.setSeller(seller);
         product.setStatus(Product.ProductStatus.PENDING);
 

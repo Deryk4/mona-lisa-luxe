@@ -9,8 +9,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.deryktech.mona_lisa_luxe_api.dto.RegisterResponse;
+import com.deryktech.mona_lisa_luxe_api.dto.SellerApplicationResponse;
 import com.deryktech.mona_lisa_luxe_api.entity.User;
+import com.deryktech.mona_lisa_luxe_api.repository.SellerProfileRepository;
 import com.deryktech.mona_lisa_luxe_api.service.UserService;
 
 @RestController
@@ -18,37 +19,54 @@ import com.deryktech.mona_lisa_luxe_api.service.UserService;
 public class AdminSellerController {
 
     private final UserService userService;
+    private final SellerProfileRepository sellerProfileRepository;
 
-    public AdminSellerController(UserService userService) {
+    public AdminSellerController(
+            UserService userService,
+            SellerProfileRepository sellerProfileRepository) {
         this.userService = userService;
+        this.sellerProfileRepository = sellerProfileRepository;
     }
 
     @GetMapping("/pending")
-    public ResponseEntity<List<RegisterResponse>> getPendingSellers() {
+    public ResponseEntity<List<SellerApplicationResponse>> getPendingSellers() {
 
-        List<RegisterResponse> sellers = userService.getPendingSellers()
+        List<SellerApplicationResponse> sellers = userService.getPendingSellers()
             .stream()
-            .map(RegisterResponse::from)
+            .map(user -> SellerApplicationResponse.from(
+                user,
+                sellerProfileRepository.findByUser_Id(user.getId()).orElse(null)
+            ))
             .toList();
 
         return ResponseEntity.ok(sellers);
     }
 
     @PatchMapping("/{id}/approve")
-    public ResponseEntity<RegisterResponse> approveSeller(
+    public ResponseEntity<SellerApplicationResponse> approveSeller(
             @PathVariable Long id) {
 
         User seller = userService.reviewSeller(id, true);
 
-        return ResponseEntity.ok(RegisterResponse.from(seller));
+        SellerApplicationResponse response = SellerApplicationResponse.from(
+            seller,
+            sellerProfileRepository.findByUser_Id(seller.getId()).orElse(null)
+        );
+
+        return ResponseEntity.ok(response);
     }
 
     @PatchMapping("/{id}/reject")
-    public ResponseEntity<RegisterResponse> rejectSeller(
+    public ResponseEntity<SellerApplicationResponse> rejectSeller(
             @PathVariable Long id) {
 
         User seller = userService.reviewSeller(id, false);
 
-        return ResponseEntity.ok(RegisterResponse.from(seller));
+        SellerApplicationResponse response = SellerApplicationResponse.from(
+            seller,
+            sellerProfileRepository.findByUser_Id(seller.getId()).orElse(null)
+        );
+
+        return ResponseEntity.ok(response);
     }
 }

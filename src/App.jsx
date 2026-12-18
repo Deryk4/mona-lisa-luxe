@@ -9,11 +9,12 @@ import CustomerDashboard from "./pages/CustomerDashboard";
 import ShopPage from "./pages/ShopPage";
 import { runSeedUsers } from "./data/Products";
 import "./App.css";
+import { apiRequest } from "./api/client";
 
 export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "dark");
   const [page, setPage] = useState("home");
-  const [currentUser, setCurrentUser] = useState(() => JSON.parse(localStorage.getItem("ml_current_user") || "null"));
+  const [currentUser, setCurrentUser] = useState(null);
   const [notice, setNotice] = useState("");
 
   useEffect(() => { runSeedUsers(); }, []);
@@ -21,19 +22,67 @@ export default function App() {
     document.body.className = theme;
     localStorage.setItem("theme", theme);
   }, [theme]);
+  useEffect(() => {
+    const token = localStorage.getItem("ml_access_token");
+
+      if (!token) {
+          localStorage.removeItem("ml_current_user");
+          return;
+      }
+
+      let active = true;
+
+      apiRequest("/api/auth/me")
+          .then(data => {
+              if (!active) return;
+
+              const user = {
+                  id: data.id,
+                  name: data.fullName,
+                  fullName: data.fullName,
+                  email: data.email,
+                  phone: data.phone,
+                  role: data.role.toLowerCase(),
+                  status: data.accountStatus,
+                  accountStatus: data.accountStatus
+              };
+
+              localStorage.setItem("ml_current_user", JSON.stringify(user));
+              setCurrentUser(user);
+              setPage(
+                  user.role === "admin"
+                      ? "admin"
+                      : user.role === "seller"
+                          ? "seller"
+                          : "customer"
+              );
+          })
+          .catch(() => {
+              localStorage.removeItem("ml_access_token");
+              localStorage.removeItem("ml_current_user");
+              setCurrentUser(null);
+              setPage("home");
+          });
+
+      return () => {
+          active = false;
+      };
+  }, []);
 
   const navigate = (destination) => setPage(destination);
-  const login = (user) => {
-    localStorage.setItem("ml_current_user", JSON.stringify(user));
-    setCurrentUser(user);
-    setPage(user.role === "admin" ? "admin" : user.role === "seller" ? "seller" : "customer");
-    setNotice(`Welcome back, ${user.name}.`);
+  const login = (user, accessToken) => {
+      localStorage.setItem("ml_current_user", JSON.stringify(user));
+      localStorage.setItem("ml_access_token", accessToken);
+      setCurrentUser(user);
+      setPage(user.role === "admin" ? "admin" : user.role === "seller" ? "seller" : "customer");
+      setNotice(`Welcome back, ${user.name}.`);
   };
   const logout = () => {
-    localStorage.removeItem("ml_current_user");
-    setCurrentUser(null);
-    setPage("home");
-    setNotice("You have been signed out.");
+      localStorage.removeItem("ml_current_user");
+      localStorage.removeItem("ml_access_token");
+      setCurrentUser(null);
+      setPage("home");
+      setNotice("You have been signed out.");
   };
 
   const shopMatch = page.match(/^shop\/(.+)$/);

@@ -1,5 +1,7 @@
 package com.deryktech.mona_lisa_luxe_api.dto;
 
+import java.util.List;
+
 import com.deryktech.mona_lisa_luxe_api.entity.User;
 
 import jakarta.validation.constraints.Email;
@@ -26,7 +28,15 @@ public record RegisterRequest(
     String password,
 
     @NotNull(message = "Account role is required.")
-    User.Role role
+    User.Role role,
+
+    @Size(max = 150, message = "Shop name cannot exceed 150 characters.")
+    String shopName,
+
+    List<String> categories,
+
+    @Size(max = 100, message = "Pickup location cannot exceed 100 characters.")
+    String pickupLocation
 
 ) {
 }

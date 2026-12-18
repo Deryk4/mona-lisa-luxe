@@ -37,12 +37,15 @@ public class AuthController {
     public ResponseEntity<RegisterResponse> register(
             @Valid @RequestBody RegisterRequest request) {
 
-        User user = userService.registerUser(
+       User user = userService.registerUser(
             request.fullName(),
             request.email(),
             request.phone(),
             request.password(),
-            request.role()
+            request.role(),
+            request.shopName(),
+            request.categories(),
+            request.pickupLocation()
         );
 
         return ResponseEntity
