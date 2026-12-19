@@ -2,10 +2,17 @@ import { useEffect, useState } from "react";
 import DashboardSidebar from "../components/DashboardSidebar";
 import NotificationsPanel from "../components/NotificationsPanel";
 import { addNotification, readStore } from "../data/notifications";
+import { apiRequest } from "../api/client";
 
 export default function AdminDashboard({ currentUser, onNavigate, theme, setTheme, onLogout }) {
   const [tab, setTab] = useState("sellers");
   const [, setRefreshKey] = useState(0);
+  const [sellerLoading, setSellerLoading] = useState(true);
+  const [sellerError, setSellerError] = useState("");
+  const [pendingSellers, setPendingSellers] = useState([]);
+  const [sellerAccounts, setSellerAccounts] = useState([]);
+  const [accountsLoading, setAccountsLoading] = useState(true);
+  const [accountsError, setAccountsError] = useState("");
 
   useEffect(() => {
     const refresh = () => setRefreshKey(value => value + 1);
@@ -19,13 +26,45 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
     };
   }, []);
 
+  const loadPendingSellers = async () => {
+    try {
+      setSellerLoading(true);
+      setSellerError("");
+
+      const data = await apiRequest("/api/admin/sellers/pending");
+      setPendingSellers(data);
+    } catch (error) {
+      setSellerError(error.message);
+    } finally {
+      setSellerLoading(false);
+    }
+  };
+
+  const loadSellerAccounts = async () => {
+    try {
+      setAccountsLoading(true);
+      setAccountsError("");
+
+      const data = await apiRequest("/api/admin/sellers");
+      setSellerAccounts(data);
+    } catch (error) {
+      setAccountsError(error.message);
+    } finally {
+      setAccountsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPendingSellers();
+    loadSellerAccounts();
+  }, []);
+
   const users = readStore("ml_users", []);
   const products = readStore("ml_products", []);
   const featuredOverrides = readStore("ml_featured_overrides", {});
 
   const sellers = users.filter(user => user.role === "seller");
   const customers = users.filter(user => user.role === "customer");
-  const pendingSellers = sellers.filter(user => user.status === "PENDING");
   const pendingProducts = products.filter(product =>
     product.status === "PENDING" && !product.removedFromMarketplace
   );
@@ -74,44 +113,47 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
     refreshDashboard();
   };
 
-  const updateUserStatus = (email, status) => {
-    const updated = users.map(user =>
-      user.email === email ? { ...user, status } : user
+  const updateUserStatus = async (id, status) => {
+    try {
+      setSellerError("");
+
+      const action = status === "APPROVED" ? "approve" : "reject";
+
+      await apiRequest(`/api/admin/sellers/${id}/${action}`, {
+        method: "PATCH"
+      });
+
+      await Promise.all([
+        loadPendingSellers(),
+        loadSellerAccounts()
+      ]);
+    } catch (error) {
+      setSellerError(error.message);
+    }
+  };
+  const manageSellerAccount = async (id, action) => {
+    const actionLabel = action === "suspend" ? "suspend" : "restore";
+
+    const confirmed = window.confirm(
+      `Are you sure you want to ${actionLabel} this seller account?`
     );
 
-    localStorage.setItem("ml_users", JSON.stringify(updated));
+    if (!confirmed) return;
 
-    const messages = {
-      APPROVED: {
-        title: "Your seller account is approved",
-        message: "Your shop has been approved. You can now publish products for marketplace review.",
-        type: "success"
-      },
-      REJECTED: {
-        title: "Seller application rejected",
-        message: "Your seller application was rejected. Please contact the administrator for more information.",
-        type: "warning"
-      },
-      SUSPENDED: {
-        title: "Seller account suspended",
-        message: "Your seller account has been suspended by the administrator. Your products are temporarily hidden from the marketplace. Please contact the administrator for more information.",
-        type: "warning"
-      }
-    };
+    try {
+      setAccountsError("");
 
-    const notification = messages[status];
-
-    if (notification) {
-      addNotification({
-        userEmail: email,
-        role: "seller",
-        title: notification.title,
-        message: notification.message,
-        type: notification.type
+      await apiRequest(`/api/admin/sellers/${id}/${action}`, {
+        method: "PATCH"
       });
-    }
 
-    refreshDashboard();
+      await Promise.all([
+        loadSellerAccounts(),
+        loadPendingSellers()
+      ]);
+    } catch (error) {
+      setAccountsError(error.message);
+    }
   };
 
   const updateProductStatus = (id, status) => {
@@ -249,6 +291,7 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
         onLogout={onLogout}
         items={[
           { id: "sellers", label: "Seller approvals", icon: "♙" },
+          { id: "seller-accounts", label: "Seller accounts", icon: "♡" },
           { id: "products", label: "Product reviews", icon: "▧" },
           { id: "customers", label: "Customers", icon: "♧" },
           { id: "notifications", label: "Notifications", icon: "◉" }
@@ -268,7 +311,7 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
 
         <div className="admin-stats">
           <div className="admin-stat-card">
-            <h2>{sellers.length}</h2>
+            <h2>{sellerAccounts.length}</h2>
             <p>Sellers</p>
           </div>
 
@@ -300,68 +343,117 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
               </div>
             </div>
 
-            {sellers.length === 0 ? (
+            {sellerLoading ? (
+              <p className="sub-text">Loading seller applications...</p>
+            ) : sellerError ? (
+              <p className="sub-text">{sellerError}</p>
+            ) : pendingSellers.length === 0 ? (
               <p className="sub-text">No seller applications yet.</p>
             ) : (
-              sellers.map(seller => (
+              pendingSellers.map(seller => (
                 <div className="admin-row" key={seller.email}>
                   <div>
-                    <b>{seller.shopName || seller.name}</b>
+                    <b>{seller.shopName}</b>
                     <p className="sub-text">
-                      {seller.name} · {seller.email} · {seller.location}
+                      {seller.fullName} · {seller.email} · {seller.pickupLocation}
                     </p>
-                    <span className={`status-pill ${(seller.status || "PENDING").toLowerCase()}`}>
-                      {seller.status || "PENDING"}
+                    <p className="sub-text">
+                      Phone: {seller.phone}
+                    </p>
+                    <p className="sub-text">
+                      Categories: {seller.categories?.join(", ")}
+                    </p>
+                    <span className={`status-pill ${(seller.accountStatus || "PENDING").toLowerCase()}`}>
+                      {seller.accountStatus}
                     </span>
                   </div>
 
                   <div className="admin-row-actions">
-                    {seller.status === "PENDING" && (
+                    {seller.accountStatus === "PENDING" && (
                       <>
                         <button
                           className="admin-btn-approve"
-                          onClick={() => updateUserStatus(seller.email, "APPROVED")}
+                          onClick={() => updateUserStatus(seller.id, "APPROVED")}
                         >
                           Approve
                         </button>
 
                         <button
                           className="admin-btn-reject"
-                          onClick={() => updateUserStatus(seller.email, "REJECTED")}
+                          onClick={() => updateUserStatus(seller.id, "REJECTED")}
                         >
                           Reject
                         </button>
                       </>
                     )}
-
-                    {seller.status === "APPROVED" && (
-                      <button
-                        className="admin-btn-reject"
-                        onClick={() => updateUserStatus(seller.email, "SUSPENDED")}
-                      >
-                        Suspend
-                      </button>
-                    )}
-
-                    {seller.status === "SUSPENDED" && (
-                      <button
-                        className="admin-btn-approve"
-                        onClick={() => updateUserStatus(seller.email, "APPROVED")}
-                      >
-                        Reinstate
-                      </button>
-                    )}
-
-                    {seller.status === "REJECTED" && (
-                      <button
-                        className="admin-btn-approve"
-                        onClick={() => updateUserStatus(seller.email, "APPROVED")}
-                      >
-                        Re-approve
-                      </button>
-                    )}
                   </div>
                 </div>
+              ))
+            )}
+          </section>
+        )}
+
+        {tab === "seller-accounts" && (
+          <section className="dashboard-content-card">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">SELLER MANAGEMENT</p>
+                <h2>
+                  Seller accounts{" "}
+                  <span className="notification-count">{sellerAccounts.length}</span>
+                </h2>
+              </div>
+            </div>
+
+            {accountsLoading ? (
+              <p className="sub-text">Loading seller accounts...</p>
+            ) : accountsError ? (
+              <p className="sub-text">{accountsError}</p>
+            ) : sellerAccounts.length === 0 ? (
+              <p className="sub-text">No seller accounts found.</p>
+            ) : (
+              sellerAccounts.map(seller => (
+               <div className="admin-row admin-seller-account-card" key={seller.id}>
+              <div className="admin-seller-account-info">
+                <b>{seller.shopName}</b>
+                <p className="sub-text">
+                  {seller.fullName} · {seller.email}
+                </p>
+                <p className="sub-text">
+                  Phone: {seller.phone || "Not provided"}
+                </p>
+                <p className="sub-text">
+                  Pickup location: {seller.pickupLocation || "Not provided"}
+                </p>
+                <p className="sub-text">
+                  Categories: {seller.categories?.join(", ") || "Not provided"}
+                </p>
+                <span className={`status-pill ${(seller.accountStatus || "").toLowerCase()}`}>
+                  {seller.accountStatus}
+                </span>
+              </div>
+
+              <div className="admin-seller-account-actions">
+                {seller.accountStatus === "ACTIVE" && (
+                  <button
+                    className="secondary-button"
+                    onClick={() => manageSellerAccount(seller.id, "suspend")}
+                  >
+                    Suspend
+                  </button>
+                )}
+
+                {seller.accountStatus === "SUSPENDED" && (
+                  <button
+                    className="primary-button"
+                    onClick={() => manageSellerAccount(seller.id, "restore")}
+                  >
+                    Restore
+                  </button>
+                )}
+              </div>
+            </div>
+                            
               ))
             )}
           </section>

@@ -42,6 +42,20 @@ public class AdminSellerController {
         return ResponseEntity.ok(sellers);
     }
 
+    @GetMapping
+    public ResponseEntity<List<SellerApplicationResponse>> getAllSellers() {
+
+        List<SellerApplicationResponse> sellers = userService.getAllSellers()
+            .stream()
+            .map(user -> SellerApplicationResponse.from(
+                user,
+                sellerProfileRepository.findByUser_Id(user.getId()).orElse(null)
+            ))
+            .toList();
+
+        return ResponseEntity.ok(sellers);
+    }
+
     @PatchMapping("/{id}/approve")
     public ResponseEntity<SellerApplicationResponse> approveSeller(
             @PathVariable Long id) {
@@ -61,6 +75,33 @@ public class AdminSellerController {
             @PathVariable Long id) {
 
         User seller = userService.reviewSeller(id, false);
+
+        SellerApplicationResponse response = SellerApplicationResponse.from(
+            seller,
+            sellerProfileRepository.findByUser_Id(seller.getId()).orElse(null)
+        );
+
+        return ResponseEntity.ok(response);
+    }
+    @PatchMapping("/{id}/suspend")
+    public ResponseEntity<SellerApplicationResponse> suspendSeller(
+            @PathVariable Long id) {
+
+        User seller = userService.suspendSeller(id);
+
+        SellerApplicationResponse response = SellerApplicationResponse.from(
+            seller,
+            sellerProfileRepository.findByUser_Id(seller.getId()).orElse(null)
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping("/{id}/restore")
+    public ResponseEntity<SellerApplicationResponse> restoreSeller(
+            @PathVariable Long id) {
+
+        User seller = userService.restoreSeller(id);
 
         SellerApplicationResponse response = SellerApplicationResponse.from(
             seller,

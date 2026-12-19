@@ -137,6 +137,11 @@ public class UserService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public List<User> getAllSellers() {
+        return userRepository.findByRole(User.Role.SELLER);
+    }
+
     @Transactional
     public User reviewSeller(Long sellerId, boolean approve) {
 
@@ -159,4 +164,42 @@ public class UserService {
 
         return userRepository.save(seller);
     }
+    @Transactional
+public User suspendSeller(Long sellerId) {
+
+    User seller = userRepository.findById(sellerId)
+        .orElseThrow(() -> new java.util.NoSuchElementException("Seller not found."));
+
+    if (seller.getRole() != User.Role.SELLER) {
+        throw new IllegalArgumentException("This account is not a seller.");
+    }
+
+    if (seller.getAccountStatus() != User.AccountStatus.ACTIVE) {
+        throw new IllegalArgumentException("Only active sellers can be suspended.");
+    }
+
+    seller.setAccountStatus(User.AccountStatus.SUSPENDED);
+
+    return userRepository.save(seller);
+}
+
+@Transactional
+public User restoreSeller(Long sellerId) {
+
+    User seller = userRepository.findById(sellerId)
+        .orElseThrow(() -> new java.util.NoSuchElementException("Seller not found."));
+
+    if (seller.getRole() != User.Role.SELLER) {
+        throw new IllegalArgumentException("This account is not a seller.");
+    }
+
+    if (seller.getAccountStatus() != User.AccountStatus.SUSPENDED) {
+        throw new IllegalArgumentException("Only suspended sellers can be restored.");
+    }
+
+    seller.setAccountStatus(User.AccountStatus.ACTIVE);
+
+    return userRepository.save(seller);
+}
+
 }

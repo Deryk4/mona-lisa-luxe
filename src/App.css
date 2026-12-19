@@ -403,3 +403,115 @@ body.light,.app.light{--surface:#FFFEFC;--surface-2:#F5F0ED;--text:#30252A;--mut
     overflow: hidden;
   }
 }
+.admin-seller-account-card {
+  align-items: center;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 13px 0;
+  background: var(--surface-2);
+  transition: border-color .2s, transform .2s;
+}
+
+.admin-seller-account-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.admin-seller-account-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-seller-account-info > b {
+  display: block;
+  font: 500 20px 'Playfair Display', serif;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+
+.admin-seller-account-info .sub-text {
+  margin: 6px 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.admin-seller-account-info .status-pill {
+  margin-top: 10px;
+}
+
+.status-pill.active {
+  background: #e2f1e8;
+  color: #327c56;
+}
+
+.status-pill.suspended {
+  background: #f7e3e2;
+  color: #a34d4a;
+}
+
+.admin-seller-account-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 9px;
+}
+
+.admin-seller-account-actions button {
+  min-width: 105px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+
+.admin-seller-account-actions .secondary-button {
+  background: transparent;
+  color: #b34e56;
+  border-color: #b34e56;
+}
+
+.admin-seller-account-actions .secondary-button:hover {
+  background: #b34e56;
+  color: white;
+}
+
+.admin-seller-account-actions .primary-button {
+  background: var(--accent-strong);
+  color: white;
+  border-color: var(--accent-strong);
+}
+
+.admin-seller-account-actions .primary-button:hover {
+  background: #804656;
+}
+
+.admin-seller-account-actions button:active {
+  transform: scale(.97);
+}
+
+@media(max-width:800px) {
+  .admin-seller-account-card {
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .admin-seller-account-actions {
+    width: 100%;
+  }
+
+  .admin-seller-account-actions button {
+    flex: 1;
+  }
+}
+
+@media(max-width:480px) {
+  .admin-seller-account-card {
+    padding: 15px;
+  }
+
+  .admin-seller-account-info > b {
+    font-size: 18px;
+  }
+}
