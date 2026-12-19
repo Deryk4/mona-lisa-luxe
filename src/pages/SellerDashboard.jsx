@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import DashboardSidebar from "../components/DashboardSidebar";
 import NotificationsPanel from "../components/NotificationsPanel";
 import { addNotification, readStore } from "../data/notifications";
+import { createProduct, getMyProducts } from "../api/products";
 
 const emptyForm = {
   name: "",
@@ -52,19 +53,27 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
     setRefreshKey(value => value + 1);
   };
 
-  const stockOverrides = readStore("ml_stock_overrides", {});
+  const [myProducts, setMyProducts] = useState([]);
 
-  const myProducts = readStore("ml_products", [])
-    .filter(product =>
-      product.shopId === currentUser?.shopId ||
-      product.shopId === currentUser?.email ||
-      product.sellerEmail === currentUser?.email
-    )
-    .map(product => ({
-      ...product,
-      stock: Number(stockOverrides[product.id] ?? product.stock ?? 0)
-    }));
+  useEffect(() => {
+    if (currentUser?.role !== "seller") {
+      return;
+    }
 
+    let active = true;
+
+    getMyProducts()
+      .then(products => {
+        if (active) setMyProducts(products);
+      })
+      .catch(error => {
+        if (active) console.error("Could not load seller products:", error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.email, currentUser?.role, currentUser?.status]);
   const myProductIds = myProducts.map(product => String(product.id));
 
   const inventoryAdjustments = readStore("ml_inventory_adjustments", [])
@@ -141,7 +150,7 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
     reader.readAsDataURL(file);
   };
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     if (
       !form.name.trim() ||
       !form.price ||
@@ -160,41 +169,26 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
       return alert("This category is not included in your approved shop profile.");
     }
 
-    const all = readStore("ml_products", []);
+    try {
+      const created = await createProduct({
+        name: form.name.trim(),
+        price: Number(form.price),
+        category: form.category,
+        description: form.desc.trim(),
+        stock: Number(form.stock),
+        imageUrl: form.image
+      });
 
-    const product = {
-      id: `product-${Date.now()}`,
-      name: form.name.trim(),
-      price: Number(form.price),
-      category: form.category,
-      desc: form.desc.trim(),
-      stock: Number(form.stock),
-      image: form.image,
-      gallery: [form.image],
-      shop: currentUser.shopName,
-      shopId: currentUser.shopId || currentUser.email,
-      sellerEmail: currentUser.email,
-      location: currentUser.location || "Moi",
-      status: "PENDING",
-      featured: false
-    };
-
-    localStorage.setItem("ml_products", JSON.stringify([...all, product]));
-
-    addNotification({
-      userEmail: "admin@market.com",
-      role: "admin",
-      title: "Product awaiting review",
-      message: `${currentUser.shopName} submitted ${product.name} for marketplace approval.`,
-      type: "approval"
-    });
-
-    setForm(emptyForm);
-    setImageName("");
-    setShowForm(false);
-    refreshData();
+      setMyProducts(products => [{ ...created, image: created.imageUrl, shop: created.shopName, desc: created.description, location: created.pickupLocation }, ...products]);
+      setForm(emptyForm);
+      setImageName("");
+      setShowForm(false);
+      refreshData();
+      alert("Product submitted for approval.");
+    } catch (error) {
+      alert(error.message || "Product submission failed. Please try again.");
+    }
   };
-
   const openStockForm = product => {
     setStockProductId(product.id);
     setStockForm(emptyStockForm);
@@ -436,18 +430,18 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
         setTheme={setTheme}
         onLogout={onLogout}
         items={[
-          { id: "overview", label: "Overview", icon: "⌂" },
+          { id: "overview", label: "Overview", icon: "\u25A3" },
           {
             id: "catalog",
             label: "Catalogue",
-            icon: "▧",
+            icon: "\u25A3",
             children: [
               { id: "products", label: "All products" },
               { id: "add-product", label: "Add a product" }
             ]
           },
-          { id: "orders", label: "Orders", icon: "▤" },
-          { id: "notifications", label: "Notifications", icon: "◉" }
+          { id: "orders", label: "Orders", icon: "\u25A3" },
+          { id: "notifications", label: "Notifications", icon: "\u25A3" }
         ]}
       />
 
@@ -457,7 +451,7 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
             <p className="eyebrow">SELLER WORKSPACE</p>
             <h1>{currentUser.shopName}</h1>
             <p className="sub-text">
-              Welcome back, {currentUser.name} · {currentUser.location}
+              Welcome back, {currentUser.name} Â· {currentUser.location}
             </p>
           </div>
 
@@ -503,7 +497,7 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
               {myOrders.slice(0, 3).map(order => (
                 <div className="compact-order" key={order.id}>
                   <b>{order.product || order.items?.[0]?.name}</b>
-                  <span>{order.customerName} · {order.status}</span>
+                  <span>{order.customerName} Â· {order.status}</span>
                 </div>
               ))}
 
@@ -635,7 +629,7 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
                           <b>{product.name}</b>
 
                           <p className="sub-text">
-                            KSh {Number(product.price).toLocaleString("en-KE")} · {product.category}
+                            KSh {Number(product.price).toLocaleString("en-KE")} Â· {product.category}
                           </p>
 
                           <p className="sub-text">
@@ -670,6 +664,7 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
                       <div className="seller-product-actions">
                         <button
                           className="seller-btn-outline"
+                          disabled
                           onClick={() => isAdjusting ? closeStockForm() : openStockForm(product)}
                         >
                           {isAdjusting ? "Close" : "Adjust stock"}
@@ -677,6 +672,7 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
 
                         <button
                           className="seller-btn-red"
+                          disabled
                           onClick={() => deleteProduct(product.id)}
                         >
                           Delete

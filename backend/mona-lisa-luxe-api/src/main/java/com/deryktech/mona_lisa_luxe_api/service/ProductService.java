@@ -221,32 +221,54 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public List<ProductResponse> getMarketplaceProducts() {
-
-        return productRepository.findByStatusAndRemovedFalseAndStockGreaterThan(
-                Product.ProductStatus.APPROVED,
-                0
+        return mapMarketplaceProducts(
+            productRepository.findByStatusAndRemovedFalseAndStockGreaterThan(
+                Product.ProductStatus.APPROVED, 0
             )
-            .stream()
-            .filter(product ->
-                product.getSeller().getAccountStatus() == User.AccountStatus.ACTIVE
-            )
-            .map(ProductResponse::from)
-            .toList();
+        );
     }
 
     @Transactional(readOnly = true)
     public List<ProductResponse> getFeaturedProducts() {
-
-        return productRepository
-            .findByStatusAndFeaturedTrueAndRemovedFalseAndStockGreaterThan(
-                Product.ProductStatus.APPROVED,
-                0
+        return mapMarketplaceProducts(
+            productRepository.findByStatusAndFeaturedTrueAndRemovedFalseAndStockGreaterThan(
+                Product.ProductStatus.APPROVED, 0
             )
-            .stream()
+        );
+    }
+
+    private List<ProductResponse> mapMarketplaceProducts(List<Product> products) {
+        List<Product> activeProducts = products.stream()
             .filter(product ->
                 product.getSeller().getAccountStatus() == User.AccountStatus.ACTIVE
             )
-            .map(ProductResponse::from)
+            .toList();
+
+        List<Long> sellerIds = activeProducts.stream()
+            .map(product -> product.getSeller().getId())
+            .distinct()
+            .toList();
+
+        if (sellerIds.isEmpty()) {
+            return List.of();
+        }
+
+        var profiles = sellerProfileRepository.findByUser_IdIn(sellerIds)
+            .stream()
+            .collect(java.util.stream.Collectors.toMap(
+                profile -> profile.getUser().getId(),
+                profile -> profile
+            ));
+
+        return activeProducts.stream()
+            .map(product -> {
+                ProductResponse response = ProductResponse.from(product);
+                var profile = profiles.get(product.getSeller().getId());
+                if (profile != null) {
+                    response.setPickupLocation(profile.getPickupLocation());
+                }
+                return response;
+            })
             .toList();
     }
 }

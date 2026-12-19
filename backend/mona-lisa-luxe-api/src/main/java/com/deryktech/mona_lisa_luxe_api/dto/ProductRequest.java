@@ -29,7 +29,7 @@ public class ProductRequest {
     @Min(value = 0, message = "Stock cannot be negative.")
     private Integer stock;
 
-    @Size(max = 1000, message = "Image URL cannot exceed 1000 characters.")
+    @Size(max = 2800000, message = "Product image is too large.")
     private String imageUrl;
 
     @Size(max = 150, message = "Shop name cannot exceed 150 characters.")
@@ -91,3 +91,4 @@ public class ProductRequest {
         this.shopName = shopName;
     }
 }
+

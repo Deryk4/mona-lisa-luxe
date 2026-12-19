@@ -1,5 +1,6 @@
 package com.deryktech.mona_lisa_luxe_api.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -14,6 +15,8 @@ public interface SellerProfileRepository extends JpaRepository<SellerProfile, Lo
 
     @EntityGraph(attributePaths = "categories")
     Optional<SellerProfile> findByUser_Email(String email);
+
+    List<SellerProfile> findByUser_IdIn(List<Long> userIds);
 
     boolean existsByShopNameIgnoreCase(String shopName);
 }

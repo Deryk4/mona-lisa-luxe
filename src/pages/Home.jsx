@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { products } from "../data/Products";
+﻿import { useEffect, useState } from "react";
+import { getMarketplaceProducts } from "../api/products";
 import ProductCard from "../components/ProductCard";
 import ProductDetails from "../components/ProductDetails";
 import ShopPage from "./ShopPage";
@@ -8,6 +8,9 @@ import heroImage from "../assets/hero1.png";
 
 export default function Home({ currentUser, onNavigate }) {
   const [category, setCategory] = useState("All");
+  const [available, setAvailable] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [productError, setProductError] = useState("");
   const [selected, setSelected] = useState(() => {
     const pending = JSON.parse(
       localStorage.getItem("ml_selected_product") || "null"
@@ -46,72 +49,40 @@ export default function Home({ currentUser, onNavigate }) {
     };
   }, []);
 
-  const stockOverrides = JSON.parse(
-    localStorage.getItem("ml_stock_overrides") || "{}"
-  );
+  useEffect(() => {
+    let active = true;
 
-  const featuredOverrides = JSON.parse(
-    localStorage.getItem("ml_featured_overrides") || "{}"
-  );
+    async function loadProducts() {
+      setLoading(true);
+      setProductError("");
+
+      try {
+        const products = await getMarketplaceProducts();
+
+        if (active) {
+          setAvailable(products);
+        }
+      } catch {
+        if (active) {
+          setProductError("Could not load products. Please refresh and try again.");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadProducts();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const users = JSON.parse(
     localStorage.getItem("ml_users") || "[]"
   );
-
-  const allProducts = [
-    ...products,
-    ...JSON.parse(localStorage.getItem("ml_products") || "[]"),
-    ...JSON.parse(localStorage.getItem("ml_seller_products") || "[]")
-  ]
-    .filter((item, index, array) =>
-      array.findIndex(
-        other => String(other.id) === String(item.id)
-      ) === index
-    )
-    .map(item => ({
-      ...item,
-      stock: stockOverrides[item.id] ?? item.stock,
-      featured: Object.prototype.hasOwnProperty.call(
-        featuredOverrides,
-        String(item.id)
-      )
-        ? featuredOverrides[String(item.id)]
-        : Boolean(item.featured)
-    }));
-
-  const available = allProducts.filter(item => {
-    const productStatus = (item.status || "APPROVED").toUpperCase();
-
-    const hasSellerReference = Boolean(
-      item.sellerEmail || item.shopId
-    );
-
-    const seller = users.find(user =>
-      user.role === "seller" &&
-      (
-        (item.sellerEmail &&
-          user.email?.toLowerCase() === item.sellerEmail.toLowerCase()) ||
-        (item.shopId &&
-          String(user.shopId) === String(item.shopId))
-      )
-    );
-
-    const sellerIsEligible = !hasSellerReference ||
-      seller?.status === "APPROVED";
-
-    const isRemoved =
-      item.removedFromMarketplace === true ||
-      (item.marketplaceStatus || "").toUpperCase() === "REMOVED" ||
-      productStatus === "REMOVED";
-
-    return (
-      Number(item.stock) > 0 &&
-      productStatus === "APPROVED" &&
-      sellerIsEligible &&
-      !isRemoved
-    );
-  });
-
   const filtered = available.filter(item =>
     (category === "All" || item.category === category) &&
     (location === "All locations" || item.location === location) &&
@@ -386,7 +357,15 @@ export default function Home({ currentUser, onNavigate }) {
           ))}
         </div>
 
-        {filtered.length > 0 ? (
+        {loading ? (
+          <div className="empty-state" role="status">
+            <p>Loading products...</p>
+          </div>
+        ) : productError ? (
+          <div className="empty-state" role="alert">
+            <p>{productError}</p>
+          </div>
+        ) : filtered.length > 0 ? (
           <div className="product-grid">
             {filtered.map(product => (
               <ProductCard

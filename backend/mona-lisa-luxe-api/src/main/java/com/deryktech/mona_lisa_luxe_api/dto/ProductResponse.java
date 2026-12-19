@@ -15,6 +15,7 @@ public class ProductResponse {
     private Integer stock;
     private String imageUrl;
     private String shopName;
+    private String pickupLocation;
     private String status;
     private boolean featured;
     private boolean removed;
@@ -184,5 +185,13 @@ public class ProductResponse {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getPickupLocation() {
+        return pickupLocation;
+    }
+
+    public void setPickupLocation(String pickupLocation) {
+        this.pickupLocation = pickupLocation;
     }
 }

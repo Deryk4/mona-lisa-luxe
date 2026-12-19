@@ -46,7 +46,7 @@ public class Product {
     @Column(nullable = false)
     private Integer stock = 0;
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "text")
     private String imageUrl;
 
     @Column(length = 150)
@@ -213,3 +213,4 @@ public class Product {
         return updatedAt;
     }
 }
+
