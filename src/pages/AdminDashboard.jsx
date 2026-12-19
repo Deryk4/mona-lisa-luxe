@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
 import DashboardSidebar from "../components/DashboardSidebar";
 import NotificationsPanel from "../components/NotificationsPanel";
-import { addNotification, readStore } from "../data/notifications";
+import { readStore } from "../data/notifications";
 import { apiRequest } from "../api/client";
 
 export default function AdminDashboard({ currentUser, onNavigate, theme, setTheme, onLogout }) {
   const [tab, setTab] = useState("sellers");
-  const [, setRefreshKey] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [sellerLoading, setSellerLoading] = useState(true);
   const [sellerError, setSellerError] = useState("");
   const [pendingSellers, setPendingSellers] = useState([]);
   const [sellerAccounts, setSellerAccounts] = useState([]);
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [accountsError, setAccountsError] = useState("");
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [productsError, setProductsError] = useState("");
 
   useEffect(() => {
     const refresh = () => setRefreshKey(value => value + 1);
@@ -60,13 +63,27 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
   }, []);
 
   const users = readStore("ml_users", []);
-  const products = readStore("ml_products", []);
-  const featuredOverrides = readStore("ml_featured_overrides", {});
+
+  useEffect(() => {
+    let active = true;
+    setProductsLoading(true);
+    apiRequest("/api/admin/products")
+      .then(data => {
+        if (active) setProducts(data);
+      })
+      .catch(error => {
+        if (active) setProductsError(error.message);
+      })
+      .finally(() => {
+        if (active) setProductsLoading(false);
+      });
+    return () => { active = false; };
+  }, [refreshKey]);
 
   const sellers = users.filter(user => user.role === "seller");
   const customers = users.filter(user => user.role === "customer");
   const pendingProducts = products.filter(product =>
-    product.status === "PENDING" && !product.removedFromMarketplace
+    product.status === "PENDING" && !product.removed
   );
 
   if (!currentUser || currentUser.role !== "admin") {
@@ -83,34 +100,25 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
     setRefreshKey(value => value + 1);
   };
 
-  const toggleFeatured = product => {
+  const toggleFeatured = async product => {
     if (
-      (product.status || "APPROVED").toUpperCase() !== "APPROVED" ||
-      product.removedFromMarketplace
+      product.status !== "APPROVED" ||
+      product.removed
     ) {
       return;
     }
 
-    const productId = String(product.id);
+    const action = product.featured ? "unfeature" : "feature";
 
-    const currentStatus = Object.prototype.hasOwnProperty.call(
-      featuredOverrides,
-      productId
-    )
-      ? featuredOverrides[productId]
-      : Boolean(product.featured);
+    try {
+      await apiRequest(`/api/admin/products/${product.id}/${action}`, {
+        method: "PATCH"
+      });
 
-    const updatedOverrides = {
-      ...featuredOverrides,
-      [productId]: !currentStatus
-    };
-
-    localStorage.setItem(
-      "ml_featured_overrides",
-      JSON.stringify(updatedOverrides)
-    );
-
-    refreshDashboard();
+      refreshDashboard();
+    } catch (error) {
+      window.alert(error.message);
+    }
   };
 
   const updateUserStatus = async (id, status) => {
@@ -156,33 +164,21 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
     }
   };
 
-  const updateProductStatus = (id, status) => {
-    const product = products.find(item => String(item.id) === String(id));
+  const updateProductStatus = async (id, status) => {
+    const action = status === "APPROVED" ? "approve" : "reject";
 
-    localStorage.setItem(
-      "ml_products",
-      JSON.stringify(
-        products.map(item =>
-          String(item.id) === String(id)
-            ? { ...item, status, reviewedAt: new Date().toISOString() }
-            : item
-        )
-      )
-    );
+    try {
+      await apiRequest(`/api/admin/products/${id}/${action}`, {
+        method: "PATCH"
+      });
 
-    addNotification({
-      userEmail: product?.sellerEmail || users.find(user => user.shopId === product?.shopId)?.email,
-      role: "seller",
-      title: status === "APPROVED" ? "Product approved" : "Product rejected",
-      message: `${product?.name || "Your product"} was ${status.toLowerCase()} by the administrator.${status === "APPROVED" ? " It is now visible on the marketplace." : " Please review the listing before submitting again."}`,
-      type: status === "APPROVED" ? "success" : "warning",
-      meta: { productId: id }
-    });
-
-    refreshDashboard();
+      refreshDashboard();
+    } catch (error) {
+      window.alert(error.message);
+    }
   };
 
-  const removeProduct = product => {
+  const removeProduct = async product => {
     const reason = window.prompt(
       `Enter the reason for removing "${product.name}" from the marketplace:`
     );
@@ -194,92 +190,35 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
       return;
     }
 
-    const removalReason = reason.trim();
-    const removedAt = new Date().toISOString();
-
-    const updatedProducts = products.map(item =>
-      String(item.id) === String(product.id)
-        ? {
-            ...item,
-            removedFromMarketplace: true,
-            marketplaceStatus: "REMOVED",
-            removalReason,
-            removedAt
-          }
-        : item
-    );
-
-    localStorage.setItem("ml_products", JSON.stringify(updatedProducts));
-
-    const updatedFeatured = {
-      ...featuredOverrides,
-      [String(product.id)]: false
-    };
-
-    localStorage.setItem(
-      "ml_featured_overrides",
-      JSON.stringify(updatedFeatured)
-    );
-
-    const sellerEmail =
-      product.sellerEmail ||
-      users.find(user => user.shopId === product.shopId)?.email;
-
-    if (sellerEmail) {
-      addNotification({
-        userEmail: sellerEmail,
-        role: "seller",
-        title: "Product removed from marketplace",
-        message: `${product.name} has been removed from the marketplace by the administrator. Reason: ${removalReason}`,
-        type: "warning",
-        meta: {
-          productId: product.id,
-          removalReason
-        }
+    try {
+      await apiRequest(`/api/admin/products/${product.id}/remove`, {
+        method: "PATCH",
+        body: JSON.stringify({ reason: reason.trim() })
       });
-    }
 
-    refreshDashboard();
+      refreshDashboard();
+    } catch (error) {
+      window.alert(error.message);
+    }
   };
 
-  const restoreProduct = product => {
+  const restoreProduct = async product => {
     const confirmed = window.confirm(
       `Restore "${product.name}" to the marketplace?`
     );
 
     if (!confirmed) return;
 
-    const updatedProducts = products.map(item =>
-      String(item.id) === String(product.id)
-        ? {
-            ...item,
-            removedFromMarketplace: false,
-            marketplaceStatus: "ACTIVE",
-            restoredAt: new Date().toISOString()
-          }
-        : item
-    );
-
-    localStorage.setItem("ml_products", JSON.stringify(updatedProducts));
-
-    const sellerEmail =
-      product.sellerEmail ||
-      users.find(user => user.shopId === product.shopId)?.email;
-
-    if (sellerEmail) {
-      addNotification({
-        userEmail: sellerEmail,
-        role: "seller",
-        title: "Product restored",
-        message: `${product.name} has been restored by the administrator. Its marketplace visibility will depend on its approval, seller account status and available stock.`,
-        type: "success",
-        meta: { productId: product.id }
+    try {
+      await apiRequest(`/api/admin/products/${product.id}/restore`, {
+        method: "PATCH"
       });
+
+      refreshDashboard();
+    } catch (error) {
+      window.alert(error.message);
     }
-
-    refreshDashboard();
   };
-
   return (
     <div className="dashboard-layout">
       <DashboardSidebar
@@ -475,28 +414,18 @@ export default function AdminDashboard({ currentUser, onNavigate, theme, setThem
               <p className="sub-text">No products submitted yet.</p>
             ) : (
               products.map(product => {
-                const productId = String(product.id);
-
-                const isFeatured = Object.prototype.hasOwnProperty.call(
-                  featuredOverrides,
-                  productId
-                )
-                  ? featuredOverrides[productId]
-                  : Boolean(product.featured);
+                const isFeatured = Boolean(product.featured);
 
                 const isApproved =
                   (product.status || "APPROVED").toUpperCase() === "APPROVED";
 
-                const isRemoved = Boolean(
-                  product.removedFromMarketplace ||
-                  product.marketplaceStatus === "REMOVED"
-                );
+                const isRemoved = Boolean(product.removed);
 
                 return (
                   <div className="admin-row" key={product.id}>
                     <div className="admin-product-info">
                       <img
-                        src={product.image || "/product-placeholder.svg"}
+                        src={product.imageUrl || product.image || "/product-placeholder.svg"}
                         alt={product.name}
                       />
 

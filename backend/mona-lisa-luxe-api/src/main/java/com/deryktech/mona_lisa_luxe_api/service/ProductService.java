@@ -88,6 +88,13 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    public List<ProductResponse> getAllProducts() {
+        return productRepository.findAll().stream()
+            .map(ProductResponse::from)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<ProductResponse> getPendingProducts() {
 
         return productRepository.findByStatusAndRemovedFalse(

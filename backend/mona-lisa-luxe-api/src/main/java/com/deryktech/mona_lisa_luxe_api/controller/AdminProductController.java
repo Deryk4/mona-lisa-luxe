@@ -26,6 +26,11 @@ public class AdminProductController {
         this.productService = productService;
     }
 
+    @GetMapping
+    public ResponseEntity<List<ProductResponse>> getAllProducts() {
+        return ResponseEntity.ok(productService.getAllProducts());
+    }
+
     @GetMapping("/pending")
     public ResponseEntity<List<ProductResponse>> getPendingProducts() {
 
