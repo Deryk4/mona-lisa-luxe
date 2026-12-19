@@ -451,7 +451,7 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
             <p className="eyebrow">SELLER WORKSPACE</p>
             <h1>{currentUser.shopName}</h1>
             <p className="sub-text">
-              Welcome back, {currentUser.name} Â· {currentUser.location}
+              Welcome back, {currentUser.name} | {currentUser.location}
             </p>
           </div>
 
@@ -497,7 +497,7 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
               {myOrders.slice(0, 3).map(order => (
                 <div className="compact-order" key={order.id}>
                   <b>{order.product || order.items?.[0]?.name}</b>
-                  <span>{order.customerName} Â· {order.status}</span>
+                  <span>{order.customerName} | {order.status}</span>
                 </div>
               ))}
 
@@ -629,7 +629,7 @@ export default function SellerDashboard({ currentUser, onNavigate, theme, setThe
                           <b>{product.name}</b>
 
                           <p className="sub-text">
-                            KSh {Number(product.price).toLocaleString("en-KE")} Â· {product.category}
+                            KSh {Number(product.price).toLocaleString("en-KE")} | {product.category}
                           </p>
 
                           <p className="sub-text">

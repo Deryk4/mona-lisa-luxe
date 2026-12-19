@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 import Signup from "./pages/Signup";
@@ -36,15 +36,22 @@ export default function App() {
           .then(data => {
               if (!active) return;
 
+              const account = data.user;
+              const profile = data.sellerProfile;
+
               const user = {
-                  id: data.id,
-                  name: data.fullName,
-                  fullName: data.fullName,
-                  email: data.email,
-                  phone: data.phone,
-                  role: data.role.toLowerCase(),
-                  status: data.accountStatus,
-                  accountStatus: data.accountStatus
+                  id: account.id,
+                  name: account.fullName,
+                  fullName: account.fullName,
+                  email: account.email,
+                  phone: account.phone,
+                  role: account.role.toLowerCase(),
+                  status: account.accountStatus,
+                  accountStatus: account.accountStatus,
+                  shopId: profile ? String(profile.userId) : null,
+                  shopName: profile?.shopName,
+                  categories: profile?.categories || [],
+                  location: profile?.pickupLocation
               };
 
               localStorage.setItem("ml_current_user", JSON.stringify(user));
@@ -70,9 +77,27 @@ export default function App() {
   }, []);
 
   const navigate = (destination) => setPage(destination);
-  const login = (user, accessToken) => {
+  const login = async (user, accessToken) => {
       localStorage.setItem("ml_current_user", JSON.stringify(user));
       localStorage.setItem("ml_access_token", accessToken);
+      try {
+          const { sellerProfile } = await apiRequest("/api/auth/me");
+          if (sellerProfile) {
+              user = {
+                  ...user,
+                  shopId: String(sellerProfile.userId),
+                  shopName: sellerProfile.shopName,
+                  categories: sellerProfile.categories || [],
+                  location: sellerProfile.pickupLocation
+              };
+              localStorage.setItem("ml_current_user", JSON.stringify(user));
+          }
+      } catch {
+          setNotice("Could not load your account profile. Please sign in again.");
+          localStorage.removeItem("ml_current_user");
+          localStorage.removeItem("ml_access_token");
+          return;
+      }
       setCurrentUser(user);
       setPage(user.role === "admin" ? "admin" : user.role === "seller" ? "seller" : "customer");
       setNotice(`Welcome back, ${user.name}.`);
@@ -97,7 +122,7 @@ export default function App() {
       {page === "seller" && <SellerDashboard currentUser={currentUser} onNavigate={navigate} theme={theme} setTheme={setTheme} onLogout={logout} />}
       {page === "admin" && <AdminDashboard currentUser={currentUser} onNavigate={navigate} theme={theme} setTheme={setTheme} onLogout={logout} />}
       {shopMatch && <ShopPage shopId={shopMatch[1]} onBack={() => navigate("home")} onProductClick={(product) => { localStorage.setItem("ml_selected_product", JSON.stringify(product)); navigate("home"); }} />}
-      <footer className="site-footer"><span>Mona Lisa Luxe</span><span>Moi University Marketplace</span><span>Need help? Contact the system administrator.</span><span>© {new Date().getFullYear()} Mona Lisa Luxe. All rights reserved.</span></footer>
+      <footer className="site-footer"><span>Mona Lisa Luxe</span><span>Moi University Marketplace</span><span>Need help? Contact the system administrator.</span><span>Â© {new Date().getFullYear()} Mona Lisa Luxe. All rights reserved.</span></footer>
     </div>
   );
 }

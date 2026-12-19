@@ -1,4 +1,4 @@
-﻿import { apiRequest } from "./client";
+import { apiRequest } from "./client";
 
 export async function getMarketplaceProducts() {
     const products = await apiRequest("/api/products");
@@ -7,6 +7,7 @@ export async function getMarketplaceProducts() {
         ...product,
         image: product.imageUrl,
         shop: product.shopName,
+        shopId: String(product.sellerId),
         desc: product.description,
         location: product.pickupLocation
     }));
@@ -25,6 +26,7 @@ export async function getMyProducts() {
         ...product,
         image: product.imageUrl,
         shop: product.shopName,
+        shopId: String(product.sellerId),
         desc: product.description,
         location: product.pickupLocation
     }));

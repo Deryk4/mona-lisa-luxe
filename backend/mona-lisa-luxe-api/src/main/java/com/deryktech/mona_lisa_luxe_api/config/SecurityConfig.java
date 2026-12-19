@@ -54,6 +54,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/products/my-products").hasRole("SELLER")
                 .requestMatchers(HttpMethod.POST, "/api/products").hasRole("SELLER")
                 .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/shops/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/featured/**").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
